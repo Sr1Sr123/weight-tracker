@@ -59,6 +59,14 @@
       margin-bottom: 18px;
     }
 
+    .top-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
     .brand {
       display: flex;
       align-items: center;
@@ -103,6 +111,7 @@
       border: 1px solid var(--line);
       border-radius: var(--radius);
       padding: 10px 12px;
+      backdrop-filter: blur(12px);
     }
 
     .summary-item span {
@@ -124,6 +133,20 @@
       border: 1px solid var(--line);
       border-radius: var(--radius);
       box-shadow: var(--shadow);
+    }
+
+    .sync-pill {
+      min-height: 38px;
+      border-radius: 999px;
+      border: 1px solid #c9e7fa;
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--blue);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 0 13px;
+      box-shadow: 0 10px 24px rgba(74, 166, 216, 0.12);
     }
 
     .chart-panel {
@@ -197,9 +220,36 @@
       align-items: start;
     }
 
+    .cloud-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 20;
+      background: rgba(39, 66, 92, 0.18);
+      backdrop-filter: blur(6px);
+      display: none;
+    }
+
+    .cloud-backdrop.open {
+      display: block;
+    }
+
     .cloud-panel {
-      padding: 14px 16px;
-      margin-bottom: 16px;
+      display: none;
+      position: fixed;
+      z-index: 21;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(760px, calc(100% - 28px));
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      padding: 18px;
+      margin: 0;
+      background: rgba(255, 255, 255, 0.96);
+    }
+
+    .cloud-panel.open {
+      display: block;
     }
 
     .cloud-panel h2 {
@@ -207,6 +257,14 @@
       color: var(--deep);
       font-size: 18px;
       line-height: 1.3;
+    }
+
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
     }
 
     .cloud-grid {
@@ -234,7 +292,63 @@
       border-radius: var(--radius);
       padding: 12px;
       margin-bottom: 16px;
-      background: #fbfeff;
+      background: linear-gradient(180deg, #fbfeff 0%, #f5fbff 100%);
+    }
+
+    .person-box h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .person-brief {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .person-current {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(135deg, #b8e7fb, #4aa6d8);
+      font-weight: 800;
+      flex: 0 0 auto;
+    }
+
+    .person-current strong {
+      display: block;
+      color: var(--deep);
+      font-size: 15px;
+      line-height: 1.2;
+    }
+
+    .person-current span {
+      color: var(--muted);
+      display: block;
+      font-size: 12px;
+      margin-top: 3px;
+    }
+
+    .person-editor {
+      display: none;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .person-box.open .person-editor {
+      display: block;
     }
 
     .two-fields {
@@ -585,6 +699,14 @@
         flex-direction: column;
       }
 
+      .top-tools {
+        justify-content: stretch;
+      }
+
+      .sync-pill {
+        width: 100%;
+      }
+
       .summary {
         min-width: 0;
       }
@@ -610,6 +732,11 @@
 
       .summary {
         grid-template-columns: 1fr;
+      }
+
+      .person-brief {
+        align-items: stretch;
+        flex-direction: column;
       }
 
       .two-fields,
@@ -657,24 +784,34 @@
           <p>记录每一次变化，趋势一眼看清。</p>
         </div>
       </div>
-      <section class="summary" aria-label="体重概览">
-        <div class="summary-item">
-          <span>最新体重</span>
-          <strong id="latestWeight">-- kg</strong>
-        </div>
-        <div class="summary-item">
-          <span>记录次数</span>
-          <strong id="recordCount">0</strong>
-        </div>
-        <div class="summary-item">
-          <span>总体变化</span>
-          <strong id="weightChange">-- kg</strong>
-        </div>
-        <div class="summary-item">
-          <span>当前 BMI</span>
-          <strong id="currentBmi">--</strong>
-        </div>
-      </section>
+      <div class="top-tools">
+        <button class="sync-pill" type="button" id="openCloudBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 3v12"></path>
+            <path d="m8 11 4 4 4-4"></path>
+            <path d="M5 21h14"></path>
+          </svg>
+          同步
+        </button>
+        <section class="summary" aria-label="体重概览">
+          <div class="summary-item">
+            <span>最新体重</span>
+            <strong id="latestWeight">-- kg</strong>
+          </div>
+          <div class="summary-item">
+            <span>记录次数</span>
+            <strong id="recordCount">0</strong>
+          </div>
+          <div class="summary-item">
+            <span>总体变化</span>
+            <strong id="weightChange">-- kg</strong>
+          </div>
+          <div class="summary-item">
+            <span>当前 BMI</span>
+            <strong id="currentBmi">--</strong>
+          </div>
+        </section>
+      </div>
     </header>
 
     <section class="panel chart-panel">
@@ -691,8 +828,17 @@
       </div>
     </section>
 
-    <section class="panel cloud-panel" aria-label="云同步">
-      <h2>Supabase 同步</h2>
+    <div class="cloud-backdrop" id="cloudBackdrop"></div>
+    <section class="panel cloud-panel" id="cloudPanel" aria-label="云同步">
+      <div class="panel-title-row">
+        <h2>Supabase 同步</h2>
+        <button class="icon-btn" type="button" id="closeCloudBtn" aria-label="关闭同步设置" title="关闭">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6 6 18"></path>
+            <path d="m6 6 12 12"></path>
+          </svg>
+        </button>
+      </div>
       <div class="cloud-grid">
         <div>
           <label for="supabaseUrlInput">Supabase 项目地址</label>
@@ -718,32 +864,43 @@
 
     <section class="content-grid">
       <form class="panel form-panel" id="recordForm">
-        <section class="person-box" aria-label="人员信息">
-          <h2>人员信息</h2>
-          <div class="field">
-            <label for="personSelect">当前人员</label>
-            <select id="personSelect"></select>
-          </div>
-          <div class="two-fields">
-            <div class="field">
-              <label for="personNameInput">姓名</label>
-              <input id="personNameInput" type="text" maxlength="20" placeholder="例如：我">
-            </div>
-            <div class="field">
-              <label for="heightInput">身高</label>
-              <div class="input-row">
-                <input id="heightInput" type="number" min="50" max="250" step="0.1" inputmode="decimal" placeholder="例如 170">
-                <span class="unit">cm</span>
+        <section class="person-box" id="personBox" aria-label="人员信息">
+          <div class="person-brief">
+            <div class="person-current">
+              <div class="avatar-dot" id="personAvatar">我</div>
+              <div>
+                <strong id="personBriefName">我</strong>
+                <span id="personBriefMeta">未填身高 · 0 条记录</span>
               </div>
             </div>
+            <button class="secondary-btn" type="button" id="togglePersonBtn">管理</button>
           </div>
-          <div class="person-actions">
-            <button class="secondary-btn" type="button" id="addPersonBtn">新增人员</button>
-            <button class="secondary-btn" type="button" id="savePersonBtn">保存修改</button>
-            <button class="danger-outline-btn" type="button" id="deletePersonBtn">删除人员</button>
+          <div class="person-editor" id="personEditor">
+            <div class="field">
+              <label for="personSelect">当前人员</label>
+              <select id="personSelect"></select>
+            </div>
+            <div class="two-fields">
+              <div class="field">
+                <label for="personNameInput">姓名</label>
+                <input id="personNameInput" type="text" maxlength="20" placeholder="例如：我">
+              </div>
+              <div class="field">
+                <label for="heightInput">身高</label>
+                <div class="input-row">
+                  <input id="heightInput" type="number" min="50" max="250" step="0.1" inputmode="decimal" placeholder="例如 170">
+                  <span class="unit">cm</span>
+                </div>
+              </div>
+            </div>
+            <div class="person-actions">
+              <button class="secondary-btn" type="button" id="addPersonBtn">新增人员</button>
+              <button class="secondary-btn" type="button" id="savePersonBtn">保存修改</button>
+              <button class="danger-outline-btn" type="button" id="deletePersonBtn">删除人员</button>
+            </div>
+            <div class="person-list" id="personList" aria-label="人员列表"></div>
+            <p class="muted">BMI 会根据当前人员的身高和体重自动计算。</p>
           </div>
-          <div class="person-list" id="personList" aria-label="人员列表"></div>
-          <p class="muted">BMI 会根据当前人员的身高和体重自动计算。</p>
         </section>
         <h2>添加记录</h2>
         <div class="field">
@@ -805,6 +962,10 @@
     const DEFAULT_SUPABASE_URL = "https://ehsibbaojcsfodtdfhtc.supabase.co";
     const DEFAULT_SUPABASE_KEY = "sb_publishable_kJnCAaPrGxzEtzo6wzZm0g_xEV3xWrv";
     const form = document.getElementById("recordForm");
+    const openCloudBtn = document.getElementById("openCloudBtn");
+    const closeCloudBtn = document.getElementById("closeCloudBtn");
+    const cloudBackdrop = document.getElementById("cloudBackdrop");
+    const cloudPanel = document.getElementById("cloudPanel");
     const supabaseUrlInput = document.getElementById("supabaseUrlInput");
     const supabaseKeyInput = document.getElementById("supabaseKeyInput");
     const shareCodeInput = document.getElementById("shareCodeInput");
@@ -813,6 +974,11 @@
     const uploadCloudBtn = document.getElementById("uploadCloudBtn");
     const clearCloudBtn = document.getElementById("clearCloudBtn");
     const cloudStatus = document.getElementById("cloudStatus");
+    const personBox = document.getElementById("personBox");
+    const personAvatar = document.getElementById("personAvatar");
+    const personBriefName = document.getElementById("personBriefName");
+    const personBriefMeta = document.getElementById("personBriefMeta");
+    const togglePersonBtn = document.getElementById("togglePersonBtn");
     const personSelect = document.getElementById("personSelect");
     const personNameInput = document.getElementById("personNameInput");
     const heightInput = document.getElementById("heightInput");
@@ -1103,6 +1269,18 @@
           </button>
         `;
       }).join("");
+
+      if (person) {
+        const count = records.filter((record) => record.personId === person.id).length;
+        const name = person.name || "我";
+        personAvatar.textContent = name.slice(0, 1);
+        personBriefName.textContent = name;
+        personBriefMeta.textContent = `${person.heightCm ? `${Number(person.heightCm).toFixed(1)} cm` : "未填身高"} · ${count} 条记录`;
+      } else {
+        personAvatar.textContent = "+";
+        personBriefName.textContent = "新增人员";
+        personBriefMeta.textContent = "填写姓名和身高后保存";
+      }
     }
 
     function sortedRecords(list = currentRecords()) {
@@ -1489,7 +1667,27 @@
       drawChart();
     }
 
+    function openCloudPanel() {
+      cloudPanel.classList.add("open");
+      cloudBackdrop.classList.add("open");
+      shareCodeInput.focus();
+    }
+
+    function closeCloudPanel() {
+      cloudPanel.classList.remove("open");
+      cloudBackdrop.classList.remove("open");
+    }
+
     form.addEventListener("submit", addRecord);
+
+    openCloudBtn.addEventListener("click", openCloudPanel);
+    closeCloudBtn.addEventListener("click", closeCloudPanel);
+    cloudBackdrop.addEventListener("click", closeCloudPanel);
+
+    togglePersonBtn.addEventListener("click", () => {
+      personBox.classList.toggle("open");
+      togglePersonBtn.textContent = personBox.classList.contains("open") ? "收起" : "管理";
+    });
 
     personSelect.addEventListener("change", () => {
       if (personSelect.value === "new") {
