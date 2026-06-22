@@ -1,0 +1,1568 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>体重记录工具</title>
+  <style>
+    :root {
+      --mist: #f2faff;
+      --sky: #9ed8f5;
+      --blue: #4aa6d8;
+      --deep: #315b7a;
+      --ink: #27425c;
+      --muted: #7290a8;
+      --line: #dceff9;
+      --card: #ffffff;
+      --danger: #d94b4b;
+      --soft-danger: #fff1f1;
+      --green: #3e9a78;
+      --shadow: 0 18px 44px rgba(74, 166, 216, 0.11);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--ink);
+      background:
+        linear-gradient(180deg, #fbfeff 0%, #f1faff 48%, #fbfdff 100%);
+      font-family: "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+      letter-spacing: 0;
+    }
+
+    button,
+    input,
+    textarea {
+      font: inherit;
+    }
+
+    button {
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1120px, calc(100% - 32px));
+      margin: 0 auto;
+      padding: 26px 0 44px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .mark {
+      width: 42px;
+      height: 42px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      color: #fff;
+      background: linear-gradient(135deg, #b8e7fb, var(--blue));
+      box-shadow: 0 12px 28px rgba(74, 166, 216, 0.18);
+      flex: 0 0 auto;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 24px;
+      line-height: 1.1;
+      color: #285274;
+    }
+
+    .brand p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(92px, 1fr));
+      gap: 8px;
+      min-width: 320px;
+    }
+
+    .summary-item {
+      background: rgba(255, 255, 255, 0.78);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 10px 12px;
+    }
+
+    .summary-item span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .summary-item strong {
+      display: block;
+      color: var(--deep);
+      font-size: 18px;
+      white-space: nowrap;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.88);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+
+    .chart-panel {
+      padding: 18px 18px 12px;
+      margin-bottom: 16px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .chart-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    .chart-head h2,
+    .form-panel h2,
+    .records-head h2 {
+      margin: 0;
+      color: var(--deep);
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .chart-head p {
+      margin: 3px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: var(--mist);
+      color: var(--blue);
+      border: 1px solid #c9e7fa;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .chart-wrap {
+      height: 270px;
+      position: relative;
+    }
+
+    canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .empty-chart {
+      position: absolute;
+      inset: 44px 16px 18px;
+      display: grid;
+      place-items: center;
+      text-align: center;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: 360px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+
+    .cloud-panel {
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .cloud-panel h2 {
+      margin: 0;
+      color: var(--deep);
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .cloud-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .cloud-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .cloud-status {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .person-box {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 16px;
+      background: #fbfeff;
+    }
+
+    .two-fields {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .person-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .person-list {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .person-card {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 10px 12px;
+      text-align: left;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .person-card.active {
+      border-color: #9ed8f5;
+      background: var(--mist);
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .person-card span {
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 400;
+      white-space: nowrap;
+    }
+
+    .secondary-btn,
+    .danger-outline-btn {
+      border-radius: var(--radius);
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #fff;
+      border: 1px solid #c9e7fa;
+      color: var(--blue);
+    }
+
+    .danger-outline-btn {
+      border-color: #ffd0d0;
+      color: var(--danger);
+    }
+
+    .secondary-btn:hover {
+      background: var(--mist);
+    }
+
+    .danger-outline-btn:hover {
+      background: var(--soft-danger);
+    }
+
+    .form-panel,
+    .records-panel {
+      padding: 16px;
+    }
+
+    .form-panel {
+      position: sticky;
+      top: 16px;
+    }
+
+    .field {
+      margin-top: 14px;
+    }
+
+    label {
+      display: block;
+      color: var(--deep);
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input,
+    select,
+    textarea {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+      padding: 11px 12px;
+      transition: border-color 0.18s, box-shadow 0.18s;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--sky);
+      box-shadow: 0 0 0 4px rgba(120, 188, 232, 0.22);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 84px;
+    }
+
+    .unit {
+      color: var(--blue);
+      background: var(--mist);
+      border: 1px solid #c9e7fa;
+      border-radius: var(--radius);
+      padding: 11px 12px;
+      white-space: nowrap;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      margin: 7px 0 0;
+      line-height: 1.5;
+    }
+
+    .primary-btn,
+    .ghost-btn,
+    .icon-btn {
+      border: 0;
+      border-radius: var(--radius);
+      min-height: 40px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .primary-btn {
+      width: 100%;
+      margin-top: 16px;
+      background: #55addb;
+      color: #fff;
+      font-weight: 700;
+      box-shadow: 0 12px 24px rgba(74, 166, 216, 0.18);
+    }
+
+    .primary-btn:hover {
+      background: #449ccd;
+    }
+
+    .ghost-btn {
+      background: var(--mist);
+      color: var(--blue);
+      border: 1px solid #c9e7fa;
+      padding: 0 12px;
+    }
+
+    .records-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .search {
+      position: relative;
+      margin-bottom: 14px;
+    }
+
+    .search svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search input {
+      padding-left: 40px;
+    }
+
+    .record-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .record-card {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      padding: 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 12px;
+    }
+
+    .record-card.pinned {
+      border-color: #bfe7fa;
+      background: linear-gradient(180deg, #ffffff 0%, #f4fbff 100%);
+    }
+
+    .weight {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .weight strong {
+      font-size: 30px;
+      line-height: 1;
+      color: var(--deep);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .weight span {
+      color: var(--blue);
+      font-weight: 700;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .bmi-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 8px;
+    }
+
+    .bmi-tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 26px;
+      border-radius: 999px;
+      padding: 0 9px;
+      color: var(--blue);
+      background: var(--mist);
+      border: 1px solid #c9e7fa;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .note {
+      color: var(--ink);
+      margin-top: 8px;
+      line-height: 1.55;
+      word-break: break-word;
+    }
+
+    .actions {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      width: 40px;
+      color: var(--blue);
+      background: var(--mist);
+      border: 1px solid #c9e7fa;
+      flex: 0 0 auto;
+    }
+
+    .icon-btn:hover,
+    .ghost-btn:hover {
+      background: #dff2ff;
+    }
+
+    .icon-btn.danger {
+      color: var(--danger);
+      background: var(--soft-danger);
+      border-color: #ffd0d0;
+    }
+
+    .icon-btn.danger:hover {
+      background: #ffe3e3;
+    }
+
+    .empty-list {
+      padding: 30px 16px;
+      border: 1px dashed #bfdff2;
+      border-radius: var(--radius);
+      text-align: center;
+      color: var(--muted);
+      background: #fbfdff;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      background: var(--deep);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      box-shadow: 0 16px 34px rgba(20, 32, 51, 0.2);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    svg {
+      width: 18px;
+      height: 18px;
+      stroke-width: 2;
+      stroke: currentColor;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    @media (max-width: 860px) {
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .summary {
+        min-width: 0;
+      }
+
+      .content-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .cloud-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .form-panel {
+        position: static;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        width: min(100% - 20px, 1120px);
+        padding-top: 14px;
+      }
+
+      .summary {
+        grid-template-columns: 1fr;
+      }
+
+      .two-fields,
+      .person-actions {
+        grid-template-columns: 1fr;
+      }
+
+      .chart-head,
+      .records-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .chart-wrap {
+        height: 230px;
+      }
+
+      .record-card {
+        grid-template-columns: 1fr;
+      }
+
+      .actions {
+        width: 100%;
+      }
+
+      .icon-btn {
+        flex: 1 1 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M4 13a8 8 0 0 1 16 0"></path>
+            <path d="M12 13l3-4"></path>
+            <path d="M7 17h10"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>体重记录工具</h1>
+          <p>记录每一次变化，趋势一眼看清。</p>
+        </div>
+      </div>
+      <section class="summary" aria-label="体重概览">
+        <div class="summary-item">
+          <span>最新体重</span>
+          <strong id="latestWeight">-- kg</strong>
+        </div>
+        <div class="summary-item">
+          <span>记录次数</span>
+          <strong id="recordCount">0</strong>
+        </div>
+        <div class="summary-item">
+          <span>总体变化</span>
+          <strong id="weightChange">-- kg</strong>
+        </div>
+        <div class="summary-item">
+          <span>当前 BMI</span>
+          <strong id="currentBmi">--</strong>
+        </div>
+      </section>
+    </header>
+
+    <section class="panel chart-panel">
+      <div class="chart-head">
+        <div>
+          <h2>体重变化趋势</h2>
+          <p>按记录时间从早到晚绘制。</p>
+        </div>
+        <span class="chip" id="chartRange">暂无记录</span>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="weightChart" aria-label="体重变化趋势图"></canvas>
+        <div class="empty-chart" id="emptyChart">添加第一条记录后，这里会显示趋势图。</div>
+      </div>
+    </section>
+
+    <section class="panel cloud-panel" aria-label="云同步">
+      <h2>Supabase 同步</h2>
+      <div class="cloud-grid">
+        <div>
+          <label for="supabaseUrlInput">Supabase 项目地址</label>
+          <input id="supabaseUrlInput" type="url" placeholder="https://xxxx.supabase.co">
+        </div>
+        <div>
+          <label for="supabaseKeyInput">公开密钥</label>
+          <input id="supabaseKeyInput" type="password" placeholder="anon public key">
+        </div>
+        <div>
+          <label for="shareCodeInput">共享码</label>
+          <input id="shareCodeInput" type="text" maxlength="40" placeholder="例如 family2026">
+        </div>
+      </div>
+      <div class="cloud-actions">
+        <button class="secondary-btn" type="button" id="saveCloudBtn">保存同步设置</button>
+        <button class="secondary-btn" type="button" id="downloadCloudBtn">从云端同步</button>
+        <button class="secondary-btn" type="button" id="uploadCloudBtn">上传当前数据</button>
+        <button class="danger-outline-btn" type="button" id="clearCloudBtn">关闭同步</button>
+      </div>
+      <div class="cloud-status" id="cloudStatus">未开启 Supabase 同步。几个人填写同一个共享码，就会看到同一份数据。</div>
+    </section>
+
+    <section class="content-grid">
+      <form class="panel form-panel" id="recordForm">
+        <section class="person-box" aria-label="人员信息">
+          <h2>人员信息</h2>
+          <div class="field">
+            <label for="personSelect">当前人员</label>
+            <select id="personSelect"></select>
+          </div>
+          <div class="two-fields">
+            <div class="field">
+              <label for="personNameInput">姓名</label>
+              <input id="personNameInput" type="text" maxlength="20" placeholder="例如：我">
+            </div>
+            <div class="field">
+              <label for="heightInput">身高</label>
+              <div class="input-row">
+                <input id="heightInput" type="number" min="50" max="250" step="0.1" inputmode="decimal" placeholder="例如 170">
+                <span class="unit">cm</span>
+              </div>
+            </div>
+          </div>
+          <div class="person-actions">
+            <button class="secondary-btn" type="button" id="addPersonBtn">新增人员</button>
+            <button class="secondary-btn" type="button" id="savePersonBtn">保存修改</button>
+            <button class="danger-outline-btn" type="button" id="deletePersonBtn">删除人员</button>
+          </div>
+          <div class="person-list" id="personList" aria-label="人员列表"></div>
+          <p class="muted">BMI 会根据当前人员的身高和体重自动计算。</p>
+        </section>
+        <h2>添加记录</h2>
+        <div class="field">
+          <label for="weightInput">体重</label>
+          <div class="input-row">
+            <input id="weightInput" type="number" min="1" max="500" step="0.1" inputmode="decimal" placeholder="例如 62.5" required>
+            <span class="unit">kg</span>
+          </div>
+          <p class="muted" id="lastWeightHint">添加第一条记录后，下次会自动带入上次体重。</p>
+        </div>
+        <div class="field">
+          <label for="timeInput">记录时间</label>
+          <input id="timeInput" type="datetime-local" required>
+          <p class="muted">默认使用当前时间，也可以手动改成过去的时间。</p>
+        </div>
+        <div class="field">
+          <label for="noteInput">备注</label>
+          <textarea id="noteInput" maxlength="120" placeholder="例如：早晨空腹、运动后、晚饭后"></textarea>
+        </div>
+        <button class="primary-btn" type="submit">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M12 5v14"></path>
+            <path d="M5 12h14"></path>
+          </svg>
+          保存体重
+        </button>
+      </form>
+
+      <section class="panel records-panel">
+        <div class="records-head">
+          <h2>历史记录</h2>
+          <button class="ghost-btn" type="button" id="resetTimeBtn">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 12a9 9 0 1 0 3-6.7"></path>
+              <path d="M3 4v6h6"></path>
+            </svg>
+            使用当前时间
+          </button>
+        </div>
+        <div class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M16.5 16.5 21 21"></path>
+          </svg>
+          <input id="searchInput" type="search" placeholder="搜索体重、身高、BMI 或备注">
+        </div>
+        <div class="record-list" id="recordList"></div>
+      </section>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script>
+    const LEGACY_STORAGE_KEY = "weight-tracker-records-v1";
+    const STORAGE_KEY = "weight-tracker-state-v2";
+    const CLOUD_CONFIG_KEY = "weight-tracker-supabase-config-v1";
+    const DEFAULT_SUPABASE_URL = "https://ehsibbaojcsfodtdfhtc.supabase.co";
+    const DEFAULT_SUPABASE_KEY = "sb_publishable_kJnCAaPrGxzEtzo6wzZm0g_xEV3xWrv";
+    const form = document.getElementById("recordForm");
+    const supabaseUrlInput = document.getElementById("supabaseUrlInput");
+    const supabaseKeyInput = document.getElementById("supabaseKeyInput");
+    const shareCodeInput = document.getElementById("shareCodeInput");
+    const saveCloudBtn = document.getElementById("saveCloudBtn");
+    const downloadCloudBtn = document.getElementById("downloadCloudBtn");
+    const uploadCloudBtn = document.getElementById("uploadCloudBtn");
+    const clearCloudBtn = document.getElementById("clearCloudBtn");
+    const cloudStatus = document.getElementById("cloudStatus");
+    const personSelect = document.getElementById("personSelect");
+    const personNameInput = document.getElementById("personNameInput");
+    const heightInput = document.getElementById("heightInput");
+    const addPersonBtn = document.getElementById("addPersonBtn");
+    const savePersonBtn = document.getElementById("savePersonBtn");
+    const deletePersonBtn = document.getElementById("deletePersonBtn");
+    const personList = document.getElementById("personList");
+    const weightInput = document.getElementById("weightInput");
+    const timeInput = document.getElementById("timeInput");
+    const noteInput = document.getElementById("noteInput");
+    const searchInput = document.getElementById("searchInput");
+    const recordList = document.getElementById("recordList");
+    const resetTimeBtn = document.getElementById("resetTimeBtn");
+    const chart = document.getElementById("weightChart");
+    const emptyChart = document.getElementById("emptyChart");
+    const latestWeight = document.getElementById("latestWeight");
+    const recordCount = document.getElementById("recordCount");
+    const weightChange = document.getElementById("weightChange");
+    const currentBmi = document.getElementById("currentBmi");
+    const chartRange = document.getElementById("chartRange");
+    const lastWeightHint = document.getElementById("lastWeightHint");
+    const toast = document.getElementById("toast");
+    const ctx = chart.getContext("2d");
+
+    let state = loadState();
+    let people = state.people;
+    let records = state.records;
+    let activePersonId = state.activePersonId;
+    let editingNewPerson = false;
+    let toastTimer = null;
+    let cloudConfig = loadCloudConfig();
+    let cloudClient = null;
+    let cloudSaveTimer = null;
+
+    function newId(prefix) {
+      return crypto.randomUUID ? crypto.randomUUID() : `${prefix}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    }
+
+    function defaultPerson() {
+      return { id: "person-default", name: "我", heightCm: "" };
+    }
+
+    function loadState() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved && Array.isArray(saved.people) && Array.isArray(saved.records)) {
+          const fallback = saved.people[0] || defaultPerson();
+          const people = saved.people.length ? saved.people : [fallback];
+          const activePersonId = people.some((person) => person.id === saved.activePersonId) ? saved.activePersonId : people[0].id;
+          return {
+            people,
+            records: saved.records.map((record) => ({ ...record, personId: record.personId || people[0].id })),
+            activePersonId
+          };
+        }
+      } catch {
+        // Continue with legacy migration below.
+      }
+
+      let legacyRecords = [];
+      try {
+        legacyRecords = JSON.parse(localStorage.getItem(LEGACY_STORAGE_KEY)) || [];
+      } catch {
+        legacyRecords = [];
+      }
+
+      const person = defaultPerson();
+      return {
+        people: [person],
+        activePersonId: person.id,
+        records: legacyRecords.map((record) => ({ ...record, personId: record.personId || person.id }))
+      };
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ people, records, activePersonId }));
+      scheduleCloudSave();
+    }
+
+    function localData() {
+      return { people, records };
+    }
+
+    function loadCloudConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CLOUD_CONFIG_KEY)) || {
+          url: DEFAULT_SUPABASE_URL,
+          key: DEFAULT_SUPABASE_KEY,
+          shareCode: ""
+        };
+      } catch {
+        return {
+          url: DEFAULT_SUPABASE_URL,
+          key: DEFAULT_SUPABASE_KEY,
+          shareCode: ""
+        };
+      }
+    }
+
+    function saveCloudConfig(config) {
+      cloudConfig = config;
+      if (config) localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(config));
+      else localStorage.removeItem(CLOUD_CONFIG_KEY);
+      setupCloudClient();
+      renderCloudConfig();
+    }
+
+    function setupCloudClient() {
+      cloudClient = null;
+      if (!cloudConfig || !cloudConfig.url || !cloudConfig.key || !window.supabase) return;
+      cloudClient = window.supabase.createClient(cloudConfig.url, cloudConfig.key);
+    }
+
+    async function shareKey() {
+      const code = (cloudConfig && cloudConfig.shareCode ? cloudConfig.shareCode : "").trim();
+      if (!code) return "";
+      const bytes = new TextEncoder().encode(code);
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      return Array.from(new Uint8Array(hash)).map((value) => value.toString(16).padStart(2, "0")).join("");
+    }
+
+    function renderCloudConfig() {
+      if (cloudConfig) {
+        supabaseUrlInput.value = cloudConfig.url || "";
+        supabaseKeyInput.value = cloudConfig.key || "";
+        shareCodeInput.value = cloudConfig.shareCode || "";
+        cloudStatus.textContent = cloudConfig.shareCode
+          ? (cloudClient ? `已开启 Supabase 同步，共享码：${cloudConfig.shareCode}` : "已保存同步设置，等待 Supabase 脚本加载。")
+          : "已预填 Supabase 信息，输入共享码后点击保存同步设置。";
+      } else {
+        supabaseUrlInput.value = "";
+        supabaseKeyInput.value = "";
+        shareCodeInput.value = "";
+        cloudStatus.textContent = "未开启 Supabase 同步。几个人填写同一个共享码，就会看到同一份数据。";
+      }
+    }
+
+    function ensureCloudReady() {
+      if (!cloudConfig || !cloudClient || !cloudConfig.shareCode) {
+        showToast("请先填写并保存 Supabase 同步设置");
+        return false;
+      }
+      return true;
+    }
+
+    async function uploadCloudData(showMessage = false) {
+      if (!ensureCloudReady()) return;
+      try {
+        const groupKey = await shareKey();
+        const { error } = await cloudClient.rpc("save_weight_tracker_group", {
+          p_group_key: groupKey,
+          p_data: localData()
+        });
+
+        if (error) throw error;
+        cloudStatus.textContent = `已上传到 Supabase：${new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+        if (showMessage) showToast("已上传当前数据");
+      } catch (error) {
+        cloudStatus.textContent = `Supabase 同步失败：${error.message}`;
+        if (showMessage) showToast("Supabase 同步失败，请检查设置");
+      }
+    }
+
+    async function downloadCloudData() {
+      if (!ensureCloudReady()) return;
+      try {
+        const groupKey = await shareKey();
+        const { data, error } = await cloudClient.rpc("get_weight_tracker_group", {
+          p_group_key: groupKey
+        });
+
+        if (error) throw error;
+        if (!data) {
+          await uploadCloudData(false);
+          showToast("云端暂无数据，已上传当前数据");
+          return;
+        }
+
+        people = Array.isArray(data.people) && data.people.length ? data.people : [defaultPerson()];
+        records = Array.isArray(data.records) ? data.records.map((record) => ({ ...record, personId: record.personId || people[0].id })) : [];
+        activePersonId = people.some((person) => person.id === activePersonId) ? activePersonId : people[0].id;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ people, records, activePersonId }));
+        render();
+        cloudStatus.textContent = `已从 Supabase 同步：${new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" })}`;
+        showToast("已从云端同步");
+      } catch (error) {
+        cloudStatus.textContent = `Supabase 同步失败：${error.message}`;
+        showToast("Supabase 同步失败，请检查设置");
+      }
+    }
+
+    function scheduleCloudSave() {
+      if (!cloudClient || !cloudConfig || !cloudConfig.shareCode) return;
+      clearTimeout(cloudSaveTimer);
+      cloudSaveTimer = setTimeout(() => uploadCloudData(false), 700);
+    }
+
+    function pad(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function toLocalInputValue(date = new Date()) {
+      return [
+        date.getFullYear(),
+        "-",
+        pad(date.getMonth() + 1),
+        "-",
+        pad(date.getDate()),
+        "T",
+        pad(date.getHours()),
+        ":",
+        pad(date.getMinutes())
+      ].join("");
+    }
+
+    function formatDate(value) {
+      const date = new Date(value);
+      return date.toLocaleString("zh-CN", {
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+    }
+
+    function formatShortDate(value) {
+      const date = new Date(value);
+      return date.toLocaleDateString("zh-CN", {
+        month: "2-digit",
+        day: "2-digit"
+      });
+    }
+
+    function currentPerson() {
+      if (editingNewPerson) return null;
+      return people.find((person) => person.id === activePersonId) || people[0] || null;
+    }
+
+    function currentRecords() {
+      const person = currentPerson();
+      if (!person) return [];
+      return records.filter((record) => record.personId === person.id);
+    }
+
+    function calculateBmi(weight, heightCm) {
+      const height = Number(heightCm);
+      if (!Number.isFinite(weight) || !Number.isFinite(height) || height <= 0) return null;
+      const meters = height / 100;
+      return weight / (meters * meters);
+    }
+
+    function bmiLabel(bmi) {
+      if (!Number.isFinite(bmi)) return "--";
+      if (bmi < 18.5) return "偏低";
+      if (bmi < 24) return "正常";
+      if (bmi < 28) return "偏高";
+      return "较高";
+    }
+
+    function heightForRecord(record) {
+      const person = people.find((item) => item.id === record.personId) || currentPerson();
+      return record.heightCm || (person ? person.heightCm : "");
+    }
+
+    function renderPeople() {
+      const person = currentPerson();
+      personSelect.innerHTML = people.map((item) => (
+        `<option value="${item.id}" ${person && item.id === person.id ? "selected" : ""}>${escapeHtml(item.name)}</option>`
+      )).join("") + `<option value="new" ${editingNewPerson ? "selected" : ""}>+ 新增人员</option>`;
+
+      if (editingNewPerson) {
+        personNameInput.value = "";
+        heightInput.value = "";
+        deletePersonBtn.disabled = true;
+      } else if (person) {
+        personNameInput.value = person.name || "";
+        heightInput.value = person.heightCm || "";
+        deletePersonBtn.disabled = people.length <= 1;
+      }
+
+      personList.innerHTML = people.map((item) => {
+        const count = records.filter((record) => record.personId === item.id).length;
+        return `
+          <button class="person-card ${person && item.id === person.id ? "active" : ""}" type="button" data-person-id="${item.id}">
+            ${escapeHtml(item.name)}
+            <span>${item.heightCm ? `${Number(item.heightCm).toFixed(1)} cm` : "未填身高"} · ${count} 条</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function sortedRecords(list = currentRecords()) {
+      return [...list].sort((a, b) => {
+        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+        return new Date(b.time) - new Date(a.time);
+      });
+    }
+
+    function chartRecords() {
+      return [...currentRecords()].sort((a, b) => new Date(a.time) - new Date(b.time));
+    }
+
+    function lastSavedRecord() {
+      return [...currentRecords()].sort((a, b) => {
+        const createdA = new Date(a.createdAt || a.time);
+        const createdB = new Date(b.createdAt || b.time);
+        return createdB - createdA;
+      })[0];
+    }
+
+    function updateLastWeightHint() {
+      const last = lastSavedRecord();
+      if (!last) {
+        lastWeightHint.textContent = "添加第一条记录后，下次会自动带入上次体重。";
+        weightInput.placeholder = "例如 62.5";
+        weightInput.value = "";
+        return;
+      }
+
+      const value = last.weight.toFixed(1);
+      lastWeightHint.textContent = `已带入上次体重：${value} kg`;
+      weightInput.placeholder = value;
+      if (!weightInput.value) weightInput.value = value;
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement("div");
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function addRecord(event) {
+      event.preventDefault();
+      if (editingNewPerson || personSelect.value === "new" || !currentPerson()) {
+        showToast("请先选择或保存一个人员");
+        personNameInput.focus();
+        return;
+      }
+
+      const person = currentPerson();
+      const weight = Number(weightInput.value);
+      const height = Number(heightInput.value);
+      const time = timeInput.value;
+
+      if (!Number.isFinite(weight) || weight <= 0) {
+        showToast("请输入有效的体重数字");
+        weightInput.focus();
+        return;
+      }
+
+      if (!Number.isFinite(height) || height < 50 || height > 250) {
+        showToast("请先填写 50 到 250 cm 之间的身高");
+        heightInput.focus();
+        return;
+      }
+
+      if (!time) {
+        showToast("请选择记录时间");
+        timeInput.focus();
+        return;
+      }
+
+      people = people.map((item) => (
+        item.id === person.id ? { ...item, heightCm: Math.round(height * 10) / 10 } : item
+      ));
+
+      records.push({
+        id: newId("record"),
+        personId: person.id,
+        weight: Math.round(weight * 10) / 10,
+        heightCm: Math.round(height * 10) / 10,
+        time,
+        note: noteInput.value.trim(),
+        pinned: false,
+        createdAt: new Date().toISOString()
+      });
+
+      saveState();
+      form.reset();
+      weightInput.value = records[records.length - 1].weight.toFixed(1);
+      heightInput.value = currentPerson().heightCm || "";
+      timeInput.value = toLocalInputValue();
+      render();
+      showToast("已保存体重记录");
+    }
+
+    function togglePin(id) {
+      records = records.map((record) => (
+        record.id === id ? { ...record, pinned: !record.pinned } : record
+      ));
+      saveState();
+      render();
+    }
+
+    function deleteRecord(id) {
+      const target = records.find((record) => record.id === id);
+      const label = target ? `${target.weight} kg，${formatDate(target.time)}` : "这条记录";
+      if (!confirm(`确定要删除这条体重记录吗？\n${label}`)) return;
+      records = records.filter((record) => record.id !== id);
+      saveState();
+      render();
+      showToast("已删除记录");
+    }
+
+    function savePerson() {
+      const name = personNameInput.value.trim();
+      const height = Number(heightInput.value);
+
+      if (!name) {
+        showToast("请输入人员姓名");
+        personNameInput.focus();
+        return;
+      }
+
+      if (!Number.isFinite(height) || height < 50 || height > 250) {
+        showToast("请输入 50 到 250 cm 之间的身高");
+        heightInput.focus();
+        return;
+      }
+
+      if (editingNewPerson || personSelect.value === "new") {
+        const id = newId("person");
+        people.push({ id, name, heightCm: Math.round(height * 10) / 10 });
+        activePersonId = id;
+        editingNewPerson = false;
+        weightInput.value = "";
+      } else {
+        const person = currentPerson();
+        if (!person) return;
+        people = people.map((item) => (
+          item.id === person.id ? { ...item, name, heightCm: Math.round(height * 10) / 10 } : item
+        ));
+      }
+
+      saveState();
+      render();
+      showToast("已保存人员信息");
+    }
+
+    function startNewPerson() {
+      editingNewPerson = true;
+      personSelect.value = "new";
+      personNameInput.value = "";
+      heightInput.value = "";
+      weightInput.value = "";
+      lastWeightHint.textContent = "先保存人员信息，再添加体重记录。";
+      renderSummary();
+      renderList();
+      drawChart();
+      renderPeople();
+      personNameInput.focus();
+    }
+
+    function deletePerson() {
+      if (people.length <= 1) {
+        showToast("至少保留一个人员");
+        return;
+      }
+
+      const person = currentPerson();
+      const count = currentRecords().length;
+      if (!confirm(`确定要删除“${person.name}”吗？\n该人员的 ${count} 条记录也会一起删除。`)) return;
+
+      people = people.filter((item) => item.id !== person.id);
+      records = records.filter((record) => record.personId !== person.id);
+      activePersonId = people[0].id;
+      editingNewPerson = false;
+      weightInput.value = "";
+      saveState();
+      render();
+      showToast("已删除人员");
+    }
+
+    function filteredRecords() {
+      const keyword = searchInput.value.trim().toLowerCase();
+      if (!keyword) return sortedRecords();
+      return sortedRecords(currentRecords().filter((record) => {
+        const bmi = calculateBmi(record.weight, heightForRecord(record));
+        return String(record.weight).includes(keyword) ||
+          String(heightForRecord(record) || "").includes(keyword) ||
+          (bmi ? bmi.toFixed(1).includes(keyword) : false) ||
+          record.note.toLowerCase().includes(keyword) ||
+          formatDate(record.time).toLowerCase().includes(keyword);
+      }));
+    }
+
+    function renderList() {
+      const list = filteredRecords();
+      if (list.length === 0) {
+        recordList.innerHTML = `
+          <div class="empty-list">
+            ${currentRecords().length === 0 ? "当前人员还没有记录。先添加第一条体重吧。" : "没有找到匹配的记录。"}
+          </div>
+        `;
+        return;
+      }
+
+      recordList.innerHTML = list.map((record) => `
+        <article class="record-card ${record.pinned ? "pinned" : ""}">
+          <div>
+            <div class="weight">
+              <strong>${record.weight.toFixed(1)}</strong>
+              <span>kg</span>
+            </div>
+            <div class="meta">${formatDate(record.time)}${record.pinned ? " · 已置顶" : ""}</div>
+            <div class="bmi-line">
+              <span class="bmi-tag">身高 ${heightForRecord(record) ? Number(heightForRecord(record)).toFixed(1) : "--"} cm</span>
+              <span class="bmi-tag">BMI ${calculateBmi(record.weight, heightForRecord(record)) ? calculateBmi(record.weight, heightForRecord(record)).toFixed(1) : "--"} · ${bmiLabel(calculateBmi(record.weight, heightForRecord(record)))}</span>
+            </div>
+            ${record.note ? `<div class="note">${escapeHtml(record.note)}</div>` : ""}
+          </div>
+          <div class="actions">
+            <button class="icon-btn" type="button" data-action="pin" data-id="${record.id}" title="${record.pinned ? "取消置顶" : "置顶"}" aria-label="${record.pinned ? "取消置顶" : "置顶"}">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 17v5"></path>
+                <path d="M7 9V4h10v5"></path>
+                <path d="M5 17h14l-2-8H7l-2 8Z"></path>
+              </svg>
+            </button>
+            <button class="icon-btn danger" type="button" data-action="delete" data-id="${record.id}" title="删除" aria-label="删除">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 6h18"></path>
+                <path d="M8 6V4h8v2"></path>
+                <path d="M19 6l-1 14H6L5 6"></path>
+                <path d="M10 11v5"></path>
+                <path d="M14 11v5"></path>
+              </svg>
+            </button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderSummary() {
+      const list = currentRecords();
+      const byTimeDesc = [...list].sort((a, b) => new Date(b.time) - new Date(a.time));
+      recordCount.textContent = list.length;
+
+      if (list.length === 0) {
+        latestWeight.textContent = "-- kg";
+        weightChange.textContent = "-- kg";
+        currentBmi.textContent = "--";
+        chartRange.textContent = "暂无记录";
+        return;
+      }
+
+      latestWeight.textContent = `${byTimeDesc[0].weight.toFixed(1)} kg`;
+      const latestBmi = calculateBmi(byTimeDesc[0].weight, heightForRecord(byTimeDesc[0]));
+      currentBmi.textContent = latestBmi ? latestBmi.toFixed(1) : "--";
+      const chronological = chartRecords();
+      const change = chronological[chronological.length - 1].weight - chronological[0].weight;
+      weightChange.textContent = `${change >= 0 ? "+" : ""}${change.toFixed(1)} kg`;
+      chartRange.textContent = `${formatShortDate(chronological[0].time)} - ${formatShortDate(chronological[chronological.length - 1].time)}`;
+    }
+
+    function resizeCanvas() {
+      const ratio = window.devicePixelRatio || 1;
+      const rect = chart.getBoundingClientRect();
+      chart.width = Math.max(1, Math.floor(rect.width * ratio));
+      chart.height = Math.max(1, Math.floor(rect.height * ratio));
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    }
+
+    function drawChart() {
+      resizeCanvas();
+      const data = chartRecords();
+      const width = chart.clientWidth;
+      const height = chart.clientHeight;
+      ctx.clearRect(0, 0, width, height);
+
+      emptyChart.style.display = data.length === 0 ? "grid" : "none";
+      if (data.length === 0) return;
+
+      const padding = { top: 20, right: 22, bottom: 34, left: 48 };
+      const plotW = width - padding.left - padding.right;
+      const plotH = height - padding.top - padding.bottom;
+      const weights = data.map((item) => item.weight);
+      const min = Math.min(...weights);
+      const max = Math.max(...weights);
+      const range = Math.max(1, max - min);
+      const niceMin = Math.floor((min - range * 0.12) * 10) / 10;
+      const niceMax = Math.ceil((max + range * 0.12) * 10) / 10;
+      const niceRange = Math.max(1, niceMax - niceMin);
+
+      function xAt(index) {
+        if (data.length === 1) return padding.left + plotW / 2;
+        return padding.left + (plotW * index) / (data.length - 1);
+      }
+
+      function yAt(weight) {
+        return padding.top + plotH - ((weight - niceMin) / niceRange) * plotH;
+      }
+
+      ctx.strokeStyle = "#dceff9";
+      ctx.lineWidth = 1;
+      ctx.fillStyle = "#7290a8";
+      ctx.font = "12px Microsoft YaHei, Arial";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i <= 4; i++) {
+        const y = padding.top + (plotH * i) / 4;
+        const value = niceMax - (niceRange * i) / 4;
+        ctx.beginPath();
+        ctx.moveTo(padding.left, y);
+        ctx.lineTo(width - padding.right, y);
+        ctx.stroke();
+        ctx.fillText(value.toFixed(1), 6, y);
+      }
+
+      const gradient = ctx.createLinearGradient(0, padding.top, 0, height - padding.bottom);
+      gradient.addColorStop(0, "rgba(74, 166, 216, 0.18)");
+      gradient.addColorStop(1, "rgba(74, 166, 216, 0)");
+
+      ctx.beginPath();
+      data.forEach((item, index) => {
+        const x = xAt(index);
+        const y = yAt(item.weight);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.lineTo(xAt(data.length - 1), height - padding.bottom);
+      ctx.lineTo(xAt(0), height - padding.bottom);
+      ctx.closePath();
+      ctx.fillStyle = gradient;
+      ctx.fill();
+
+      ctx.beginPath();
+      data.forEach((item, index) => {
+        const x = xAt(index);
+        const y = yAt(item.weight);
+        if (index === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.strokeStyle = "#4aa6d8";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      data.forEach((item, index) => {
+        const x = xAt(index);
+        const y = yAt(item.weight);
+        ctx.beginPath();
+        ctx.arc(x, y, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.fill();
+        ctx.strokeStyle = "#4aa6d8";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      });
+
+      ctx.fillStyle = "#7290a8";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      if (data.length === 1) {
+        ctx.fillText(formatShortDate(data[0].time), xAt(0), height - padding.bottom + 12);
+      } else {
+        ctx.fillText(formatShortDate(data[0].time), xAt(0), height - padding.bottom + 12);
+        ctx.fillText(formatShortDate(data[data.length - 1].time), xAt(data.length - 1), height - padding.bottom + 12);
+      }
+    }
+
+    function render() {
+      renderPeople();
+      updateLastWeightHint();
+      renderSummary();
+      renderList();
+      drawChart();
+    }
+
+    form.addEventListener("submit", addRecord);
+
+    personSelect.addEventListener("change", () => {
+      if (personSelect.value === "new") {
+        startNewPerson();
+        return;
+      }
+
+      editingNewPerson = false;
+      activePersonId = personSelect.value;
+      weightInput.value = "";
+      saveState();
+      render();
+    });
+
+    addPersonBtn.addEventListener("click", startNewPerson);
+    savePersonBtn.addEventListener("click", savePerson);
+    deletePersonBtn.addEventListener("click", deletePerson);
+
+    personList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-person-id]");
+      if (!button) return;
+      editingNewPerson = false;
+      activePersonId = button.dataset.personId;
+      searchInput.value = "";
+      weightInput.value = "";
+      saveState();
+      render();
+    });
+
+    saveCloudBtn.addEventListener("click", async () => {
+      const url = supabaseUrlInput.value.trim().replace(/\/$/, "");
+      const key = supabaseKeyInput.value.trim();
+      const shareCode = shareCodeInput.value.trim();
+
+      if (!url || !key || !shareCode) {
+        showToast("请填写 Supabase 项目地址、公开密钥和共享码");
+        return;
+      }
+
+      saveCloudConfig({ url, key, shareCode });
+      await downloadCloudData();
+    });
+
+    downloadCloudBtn.addEventListener("click", downloadCloudData);
+    uploadCloudBtn.addEventListener("click", () => uploadCloudData(true));
+
+    clearCloudBtn.addEventListener("click", () => {
+      if (!confirm("确定要关闭 Supabase 同步吗？\n本机已有数据会保留。")) return;
+      saveCloudConfig(null);
+      showToast("已关闭 Supabase 同步");
+    });
+
+    resetTimeBtn.addEventListener("click", () => {
+      timeInput.value = toLocalInputValue();
+      showToast("已切换为当前时间");
+    });
+
+    searchInput.addEventListener("input", renderList);
+
+    recordList.addEventListener("click", (event) => {
+      const button = event.target.closest("button[data-action]");
+      if (!button) return;
+      const { action, id } = button.dataset;
+      if (action === "pin") togglePin(id);
+      if (action === "delete") deleteRecord(id);
+    });
+
+    window.addEventListener("resize", drawChart);
+
+    setupCloudClient();
+    renderCloudConfig();
+    timeInput.value = toLocalInputValue();
+    render();
+  </script>
+</body>
+</html>
